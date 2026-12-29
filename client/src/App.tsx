@@ -8,17 +8,22 @@ import './App.css'
 function App() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
 
-  const loadAppointments = () => {
-    getAppointments().then(setAppointments).catch(console.error)
+  const loadAppointments = async () => {
+    try {
+      const data = await getAppointments()
+      setAppointments(data)
+    } catch (error: unknown) {
+      console.error(error)
+    }
   }
 
   useEffect(() => {
-    loadAppointments()
+    void loadAppointments()
   }, [])
 
   const handleCreateAppointment = async (data: Pick<Appointment, 'patientName' | 'date'>) => {
     await createAppointment(data)
-    loadAppointments()
+    await loadAppointments()
   }
 
   return (
