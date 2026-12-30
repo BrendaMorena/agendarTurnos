@@ -2,6 +2,16 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+const DEFAULT_SCHEDULE = [
+  { dayOfWeek: 0, enabled: false, morningStart: null, morningEnd: null, afternoonStart: null, afternoonEnd: null },
+  { dayOfWeek: 1, enabled: true, morningStart: '08:00', morningEnd: '13:00', afternoonStart: '17:00', afternoonEnd: '21:00' },
+  { dayOfWeek: 2, enabled: true, morningStart: '08:00', morningEnd: '13:00', afternoonStart: '17:00', afternoonEnd: '21:00' },
+  { dayOfWeek: 3, enabled: true, morningStart: '08:00', morningEnd: '13:00', afternoonStart: '17:00', afternoonEnd: '21:00' },
+  { dayOfWeek: 4, enabled: true, morningStart: '08:00', morningEnd: '13:00', afternoonStart: '17:00', afternoonEnd: '21:00' },
+  { dayOfWeek: 5, enabled: true, morningStart: '08:00', morningEnd: '13:00', afternoonStart: '17:00', afternoonEnd: '21:00' },
+  { dayOfWeek: 6, enabled: false, morningStart: null, morningEnd: null, afternoonStart: null, afternoonEnd: null },
+];
+
 const INITIAL_APPOINTMENTS = [
   {
     id: '1',
@@ -36,6 +46,14 @@ const INITIAL_APPOINTMENTS = [
 ];
 
 async function main() {
+  for (const day of DEFAULT_SCHEDULE) {
+    await prisma.doctorDaySchedule.upsert({
+      where: { dayOfWeek: day.dayOfWeek },
+      update: {},
+      create: day,
+    });
+  }
+
   for (const appointment of INITIAL_APPOINTMENTS) {
     await prisma.appointment.upsert({
       where: { id: appointment.id },
@@ -43,7 +61,8 @@ async function main() {
       create: appointment,
     });
   }
-  console.log(`Seed completado: ${INITIAL_APPOINTMENTS.length} turnos iniciales.`);
+
+  console.log('Seed completado: agenda semanal por defecto y turnos iniciales.');
 }
 
 main()

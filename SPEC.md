@@ -34,27 +34,38 @@ Construir un gestor web simple de turnos médicos para un consultorio con **un �
 1. **API (`POST /api/appointments`):** recibe `patientName` y `date`, asigna `id`, `doctorName` por defecto (`"Dr. Único"`) y `status: 'confirmed'`, y guarda el turno en memoria.
 2. **Cliente:** formulario simple (`AppointmentForm`) que consume `POST /api/appointments` y actualiza el listado en pantalla.
 
-## Incremento 3 — Backend en Capas, Anti-Sobreturno, Datos Completos y Persistencia SQLite (Backend Implementado)
+## Incremento 3 — Backend en Capas, Anti-Sobreturno, Datos Completos y Persistencia SQLite (Implementado)
 
 - Arquitectura en 4 capas en `server/src/`: `routes/` → `controllers/` → `services/` → `models/` (repositorio con Prisma + SQLite, manteniendo repositorio en memoria para tests unitarios aislados).
 - Esquema Prisma (`server/prisma/schema.prisma`), migración inicial en SQLite (`dev.db`) y seed idempotente con 3 turnos iniciales de `Dr. Único`.
 - Listado ordenado ascendentemente por `date`.
 - Soporte de `reason` (opcional), `notes` (opcional) y `createdAt` (ISO asignado por el servidor).
 - Validación de fecha ISO válida y **regla anti-sobreturno con duración fija de 30 minutos**: se rechaza con `HTTP 409` cualquier turno cuyo horario se solape (`|inicioNuevo - inicioExistente| < 30 min`) con un turno activo (`pending` o `confirmed`). Los turnos `cancelled` liberan el horario.
-- Pendiente en cliente (próxima entrega de UI): mostrar fecha/hora, estado, `reason`/`notes` y mensajes de error claros en pantalla.
+- Cliente actualizado: validación de vacío/espacios, protección anti-doble-submit, campos opcionales `reason`/`notes`, errores por campo y mensajes del backend inline, y listado con fecha/hora formateada, estado visual, motivo y notas.
 
----
+## Incremento 4 — Edición, Cambio de Estado y Eliminación (Implementado)
 
-## Próximos Incrementos del MVP (Planificados)
+- `PATCH /api/appointments/:id`: edita/reprograma turno (`patientName`, `date`, `reason`, `notes`) y cambia estado (`pending`, `confirmed`, `cancelled`), aplicando validación anti-sobreturno de 30 minutos excluyendo el propio turno cuando el estado resultante está activo (`409` en conflicto, `404` si no existe, `400` en datos inválidos).
+- `DELETE /api/appointments/:id`: elimina un turno existente (`204`, o `404` si no existe).
+- Cliente actualizado: selector de estado por turno, botón **Editar** con precarga en `AppointmentForm` (*Guardar cambios* / *Cancelar edición*), botón **Eliminar** con confirmación inline y feedback de errores inline.
 
-### Incremento 4 — Edición, Cambio de Estado y Eliminación
-- `PATCH /api/appointments/:id`: editar/reprogramar turno y cambiar estado (`pending`, `confirmed`, `cancelled`), validando conflictos de horario si cambia la fecha.
-- `DELETE /api/appointments/:id`: eliminar turno existente (`404` si no existe).
-- Acciones en el listado y soporte de edición en el cliente.
+## Incremento 5 — Agenda Editable y Horarios Disponibles (Implementado)
 
-### Incremento 5 — Búsqueda y Filtros
-- Búsqueda por nombre de paciente en el cliente.
-- Filtros por estado y por fecha.
+- **Tabla `DoctorDaySchedule` en Prisma + SQLite:** 7 registros por día de la semana (`0` domingo a `6` sábado) con `enabled`, `morningStart`, `morningEnd`, `afternoonStart`, `afternoonEnd`. Valores iniciales por defecto: **lunes a viernes**, franjas **`08:00–13:00`** (último inicio `12:30`) y **`17:00–21:00`** (último inicio `20:30`), intervalos de **30 minutos**; sábado y domingo deshabilitados.
+- **API de Agenda y Disponibilidad:**
+  - `GET /api/schedule`: devuelve la configuración semanal actual (7 días).
+  - `PUT /api/schedule`: actualiza la configuración semanal validando formato `HH:MM`, múltiplos de 30 min, `inicio < fin` y no solapamiento entre franja mañana y tarde.
+  - `GET /api/schedule/slots?date=YYYY-MM-DD[&excludeAppointmentId=...]`: devuelve los horarios libres del día según la agenda configurada, excluyendo horarios pasados y turnos activos (`pending`/`confirmed`).
+- **Validaciones en `POST` y `PATCH` de turnos:** rechaza con `HTTP 400` reservas/reprogramaciones en fechas u horarios pasados, en días sin atención, fuera de las franjas configuradas o fuera de intervalos de 30 minutos. (Se mantiene `HTTP 409` por sobreturno).
+- **Cliente:**
+  - `AppointmentForm` usa selector de fecha (`type="date"`, `min={hoy}`) + botones de **horarios libres** devueltos por `GET /api/schedule/slots`.
+  - Panel editable `ScheduleSettings` para activar/desactivar días y modificar franjas horarias consumiendo `GET`/`PUT /api/schedule`.
+
+## Incremento 6 — Búsqueda y Filtros (Implementado)
+
+- Búsqueda por nombre de paciente en el cliente (insensible a mayúsculas y tildes).
+- Filtros combinables por estado (`Todos`, `Pendiente`, `Confirmado`, `Cancelado`) y por fecha local (`YYYY-MM-DD`), con contador de resultados y botón **Limpiar filtros**.
+- Estado vacío diferenciado cuando no hay turnos registrados vs. cuando los filtros no arrojan coincidencias.
 
 ---
 
@@ -73,20 +84,27 @@ Construir un gestor web simple de turnos médicos para un consultorio con **un �
 Repositorio único con cliente React y servidor Express en TypeScript.
 
 ### Cliente (`client/src`)
-- `services/appointments.ts`: llamadas HTTP con `fetch` a `/api/appointments`.
-- `components/AppointmentList.tsx`: listado de turnos.
-- `components/AppointmentForm.tsx`: formulario de alta (y edición en incrementos futuros).
-- `types/appointment.ts`: definición del tipo `Appointment`.
-- `App.tsx`: vista principal que integra estado y servicios.
+- `pages/AgendaPage.tsx`: vista principal de la agenda.
+- `hooks/useAgenda.ts`: estado y acciones de turnos y sincronización de disponibilidad.
+- `components/ScheduleSettings.tsx`: configuración editable de días y franjas de atención.
+- `components/AppointmentForm.tsx`: formulario de alta/edición con selector de fecha y horarios libres.
+- `components/AppointmentFilters.tsx`: búsqueda por paciente y filtros por estado y fecha.
+- `components/AppointmentList.tsx`: listado de turnos con estado, edición y eliminación.
+- `services/api.ts`, `services/appointments.ts` y `services/schedule.ts`: configuración de URL base (`VITE_API_URL`) y llamadas HTTP con `fetch`.
+- `utils/appointmentErrors.ts`: validaciones del formulario y normalización de errores HTTP/red.
+- `types/appointment.ts` y `types/schedule.ts`: tipos TypeScript del cliente.
+- `App.tsx`: punto de entrada que renderiza `AgendaPage`.
 
-### Servidor (`server/src` y `server/prisma`)
-- `prisma/schema.prisma` y `prisma/migrations/`: esquema y migraciones de SQLite con Prisma.
+### Servidor (`server/src`, `server/tests` y `server/prisma`)
+- `prisma/schema.prisma`, `prisma/migrations/` y `prisma/seed.ts`: esquema, migraciones y seed de SQLite con Prisma.
 - `config/prisma.ts`: instancia compartida de `PrismaClient`.
-- `routes/index.ts`: registra las rutas bajo `/api`.
-- `controllers/appointments.ts`: adapta HTTP (request/response y códigos `200`/`201`/`400`/`409`) hacia el servicio.
-- `services/appointments.ts`: lógica de negocio (validaciones, ordenamiento y regla anti-sobreturno de 30 minutos).
-- `models/appointments.ts`: repositorio de acceso a datos con Prisma + SQLite (y fábrica en memoria para tests unitarios).
-- `types/appointment.ts`: tipos TypeScript del dominio en el servidor.
+- `routes/index.ts`, `routes/appointments.ts` y `routes/schedule.ts`: enrutado bajo `/api/appointments` y `/api/schedule`.
+- `middleware/errorHandler.ts`: manejo centralizado de errores HTTP (`400`/`404`/`409`/`500` y JSON malformado) siempre en formato JSON.
+- `controllers/appointments.ts` y `controllers/schedule.ts`: adaptadores HTTP hacia los servicios.
+- `services/appointments.ts` y `services/schedule.ts`: reglas de negocio (validaciones, agenda semanal, slots disponibles y anti-sobreturno de 30 min).
+- `models/appointments.ts` y `models/schedule.ts`: repositorios Prisma + SQLite (y fábricas en memoria para tests).
+- `types/appointment.ts` y `types/schedule.ts`: tipos TypeScript del dominio en el servidor.
+- `tests/appointments.test.ts` y `tests/schedule.test.ts`: suite de tests unitarios ejecutada con `npm test` (fuera de `src/` y `dist/`).
 
 ---
 

@@ -1,7 +1,8 @@
-import { Router } from 'express'
-import { getAppointments, createAppointment } from '../controllers/appointments'
+import { Router } from 'express';
+import { appointmentsRouter } from './appointments';
+import { scheduleRouter } from './schedule';
 
-export const router = Router()
+export const router = Router();
 
-router.get('/appointments', getAppointments)
-router.post('/appointments', createAppointment)
+router.use('/appointments', appointmentsRouter);
+router.use('/schedule', scheduleRouter);

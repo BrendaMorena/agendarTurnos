@@ -4,7 +4,10 @@ import { Appointment, AppointmentStatus } from '../types/appointment';
 
 export interface AppointmentsRepository {
   findAll: () => Promise<Appointment[]>;
+  findById: (id: string) => Promise<Appointment | null>;
   create: (appointment: Appointment) => Promise<Appointment>;
+  update: (id: string, appointment: Appointment) => Promise<Appointment>;
+  remove: (id: string) => Promise<void>;
 }
 
 const VALID_STATUSES: readonly AppointmentStatus[] = [
@@ -42,6 +45,11 @@ export function createPrismaAppointmentsRepository(
     return records.map(toDomainAppointment);
   };
 
+  const findById = async (id: string): Promise<Appointment | null> => {
+    const record = await client.appointment.findUnique({ where: { id } });
+    return record ? toDomainAppointment(record) : null;
+  };
+
   const create = async (appointment: Appointment): Promise<Appointment> => {
     const created = await client.appointment.create({
       data: {
@@ -58,44 +66,39 @@ export function createPrismaAppointmentsRepository(
     return toDomainAppointment(created);
   };
 
+  const update = async (
+    id: string,
+    appointment: Appointment,
+  ): Promise<Appointment> => {
+    const updated = await client.appointment.update({
+      where: { id },
+      data: {
+        patientName: appointment.patientName,
+        doctorName: appointment.doctorName,
+        date: appointment.date,
+        status: appointment.status,
+        reason: appointment.reason ?? null,
+        notes: appointment.notes ?? null,
+      },
+    });
+    return toDomainAppointment(updated);
+  };
+
+  const remove = async (id: string): Promise<void> => {
+    await client.appointment.delete({ where: { id } });
+  };
+
   return {
     findAll,
+    findById,
     create,
+    update,
+    remove,
   };
 }
 
-const INITIAL_MEMORY_APPOINTMENTS: readonly Appointment[] = [
-  {
-    id: '1',
-    patientName: 'Carlos Gómez',
-    doctorName: 'Dr. Único',
-    date: '2026-04-15T09:00:00.000Z',
-    status: 'confirmed',
-    reason: 'Control general',
-    createdAt: '2026-04-01T12:00:00.000Z',
-  },
-  {
-    id: '2',
-    patientName: 'Ana Rodríguez',
-    doctorName: 'Dr. Único',
-    date: '2026-04-15T10:30:00.000Z',
-    status: 'pending',
-    reason: 'Resultados de análisis',
-    createdAt: '2026-04-02T14:30:00.000Z',
-  },
-  {
-    id: '3',
-    patientName: 'Luis Fernández',
-    doctorName: 'Dr. Único',
-    date: '2026-04-16T11:00:00.000Z',
-    status: 'cancelled',
-    notes: 'Cancelado por el paciente',
-    createdAt: '2026-04-03T09:15:00.000Z',
-  },
-];
-
 export function createInMemoryAppointmentsRepository(
-  initialAppointments: readonly Appointment[] = INITIAL_MEMORY_APPOINTMENTS,
+  initialAppointments: readonly Appointment[] = [],
 ): AppointmentsRepository {
   const appointments: Appointment[] = initialAppointments.map((appointment) => ({
     ...appointment,
@@ -105,15 +108,43 @@ export function createInMemoryAppointmentsRepository(
     return appointments.map((appointment) => ({ ...appointment }));
   };
 
+  const findById = async (id: string): Promise<Appointment | null> => {
+    const found = appointments.find((appointment) => appointment.id === id);
+    return found ? { ...found } : null;
+  };
+
   const create = async (appointment: Appointment): Promise<Appointment> => {
     const record: Appointment = { ...appointment };
     appointments.push(record);
     return { ...record };
   };
 
+  const update = async (
+    id: string,
+    appointment: Appointment,
+  ): Promise<Appointment> => {
+    const index = appointments.findIndex((item) => item.id === id);
+    if (index === -1) {
+      throw new Error(`Turno no encontrado: ${id}`);
+    }
+    const record: Appointment = { ...appointment, id };
+    appointments[index] = record;
+    return { ...record };
+  };
+
+  const remove = async (id: string): Promise<void> => {
+    const index = appointments.findIndex((item) => item.id === id);
+    if (index !== -1) {
+      appointments.splice(index, 1);
+    }
+  };
+
   return {
     findAll,
+    findById,
     create,
+    update,
+    remove,
   };
 }
 

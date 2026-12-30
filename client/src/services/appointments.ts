@@ -1,7 +1,12 @@
-import type { Appointment } from '../types/appointment'
+import { API_BASE_URL } from './api'
+import type {
+  Appointment,
+  CreateAppointmentPayload,
+  UpdateAppointmentPayload,
+} from '../types/appointment'
 import { extractApiErrorMessage } from '../utils/appointmentErrors'
 
-const appointmentsUrl = 'http://localhost:4000/api/appointments'
+const appointmentsUrl = `${API_BASE_URL}/appointments`
 
 export async function getAppointments(): Promise<Appointment[]> {
   const response = await fetch(appointmentsUrl)
@@ -18,7 +23,7 @@ export async function getAppointments(): Promise<Appointment[]> {
 }
 
 export async function createAppointment(
-  data: Pick<Appointment, 'patientName' | 'date'>,
+  data: CreateAppointmentPayload,
 ): Promise<Appointment> {
   const response = await fetch(appointmentsUrl, {
     method: 'POST',
@@ -37,4 +42,41 @@ export async function createAppointment(
   }
 
   return response.json() as Promise<Appointment>
+}
+
+export async function updateAppointment(
+  id: string,
+  data: UpdateAppointmentPayload,
+): Promise<Appointment> {
+  const response = await fetch(`${appointmentsUrl}/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(data),
+  })
+
+  if (!response.ok) {
+    const message = await extractApiErrorMessage(
+      response,
+      'No se pudo actualizar el turno',
+    )
+    throw new Error(message)
+  }
+
+  return response.json() as Promise<Appointment>
+}
+
+export async function deleteAppointment(id: string): Promise<void> {
+  const response = await fetch(`${appointmentsUrl}/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+
+  if (!response.ok) {
+    const message = await extractApiErrorMessage(
+      response,
+      'No se pudo eliminar el turno',
+    )
+    throw new Error(message)
+  }
 }

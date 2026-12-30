@@ -11,7 +11,7 @@ Instrucciones para quien (o qué) trabaje en este repo. **No es el documento de 
 
 ## Qué es este repo hoy
 
-Base `client/` (React + Vite + TypeScript) y `server/` (Express + TypeScript + Prisma + SQLite) con los Incrementos 1, 2 y backend del Incremento 3 del [SPEC.md](./SPEC.md) implementados (listar y crear turnos con validación anti-sobreturno de 30 min persistidos en SQLite). Sin autenticación.
+Base `client/` (React + Vite + TypeScript) y `server/` (Express + TypeScript + Prisma + SQLite) con los Incrementos 1 a 6 del [SPEC.md](./SPEC.md) implementados (MVP completo: CRUD de turnos con validación anti-sobreturno de 30 min, agenda semanal editable, selector de horarios libres, búsqueda/filtros y persistencia en SQLite). Sin autenticación.
 
 ## No ampliar el producto
 

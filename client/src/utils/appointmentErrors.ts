@@ -1,11 +1,13 @@
 export interface AppointmentFormValues {
   patientName: string
-  date: string
+  dateOnly: string
+  selectedSlotIso: string
 }
 
 export interface AppointmentFieldErrors {
   patientName?: string
   date?: string
+  slot?: string
 }
 
 export function validateAppointmentForm(
@@ -17,18 +19,21 @@ export function validateAppointmentForm(
     errors.patientName = 'Ingresá el nombre del paciente.'
   }
 
-  const trimmedDate = values.date.trim()
-  if (!trimmedDate) {
-    errors.date = 'Seleccioná una fecha y hora.'
-  } else if (Number.isNaN(Date.parse(trimmedDate))) {
-    errors.date = 'Ingresá una fecha y hora válida.'
+  if (!values.dateOnly.trim()) {
+    errors.date = 'Seleccioná una fecha.'
+  }
+
+  if (!values.selectedSlotIso.trim()) {
+    errors.slot = 'Elegí un horario disponible.'
+  } else if (Number.isNaN(Date.parse(values.selectedSlotIso))) {
+    errors.slot = 'El horario seleccionado no es válido.'
   }
 
   return errors
 }
 
 export function hasAppointmentFieldErrors(errors: AppointmentFieldErrors): boolean {
-  return Boolean(errors.patientName || errors.date)
+  return Boolean(errors.patientName || errors.date || errors.slot)
 }
 
 export async function extractApiErrorMessage(
@@ -62,5 +67,5 @@ export function getAppointmentErrorMessage(error: unknown): string {
     return error.message
   }
 
-  return 'Ocurrió un error inesperado al reservar el turno.'
+  return 'Ocurrió un error inesperado al procesar la operación.'
 }

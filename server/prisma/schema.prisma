@@ -17,3 +17,12 @@ model Appointment {
   notes       String?
   createdAt   String
 }
+
+model DoctorDaySchedule {
+  dayOfWeek      Int     @id
+  enabled        Boolean
+  morningStart   String?
+  morningEnd     String?
+  afternoonStart String?
+  afternoonEnd   String?
+}
