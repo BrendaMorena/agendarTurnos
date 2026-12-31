@@ -5,6 +5,24 @@ import {
   AppointmentValidationError,
 } from '../services/appointments';
 import { ScheduleValidationError } from '../services/schedule';
+import { SchemaValidationError } from './validateSchema';
+
+const PRISMA_ERROR_MESSAGES: Record<string, { status: number; message: string }> = {
+  P2002: { status: 409, message: 'Ya existe un registro con esos datos únicos' },
+  P2003: { status: 409, message: 'La operación afecta registros relacionados' },
+  P2025: { status: 404, message: 'Registro no encontrado' },
+  P2034: { status: 409, message: 'Hubo otro cambio simultáneo. Reintentar.' },
+};
+
+const getPrismaErrorCode = (error: unknown): string | null => {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { code?: unknown }).code;
+    if (typeof code === 'string') {
+      return code;
+    }
+  }
+  return null;
+};
 
 const isMalformedJsonError = (error: unknown): boolean => {
   return (
@@ -18,8 +36,21 @@ export const errorHandler = (
   error: unknown,
   _req: Request,
   res: Response,
-  _next: NextFunction,
+  next: NextFunction,
 ): void => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
+  if (error instanceof SchemaValidationError) {
+    res.status(400).json({
+      error: error.message,
+      details: error.details,
+    });
+    return;
+  }
+
   if (
     error instanceof AppointmentValidationError ||
     error instanceof ScheduleValidationError
@@ -40,6 +71,13 @@ export const errorHandler = (
 
   if (isMalformedJsonError(error)) {
     res.status(400).json({ error: 'El cuerpo de la petición no es un JSON válido' });
+    return;
+  }
+
+  const prismaCode = getPrismaErrorCode(error);
+  if (prismaCode && PRISMA_ERROR_MESSAGES[prismaCode]) {
+    const mapped = PRISMA_ERROR_MESSAGES[prismaCode];
+    res.status(mapped.status).json({ error: mapped.message });
     return;
   }
 

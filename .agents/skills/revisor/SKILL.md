@@ -22,5 +22,5 @@ Para cada archivo que revises, contestá internamente estas cinco preguntas:
 - Ordená los hallazgos de más grave a menos grave. Máximo cinco.
 - Formato obligatorio por hallazgo: `[Crítico|Alto|Medio] archivo:línea — Escenario concreto (qué lo dispara y qué se rompe) → Acción sugerida en 1 línea.`
 - Citá solo líneas verificadas; si un riesgo depende de archivos que no viste, marcalo como `[Supuesto]`.
-- Si no encontrás problemas reales de seguridad o robustez, respondé únicamente: `Sin hallazgos de seguridad o robustez.`
+- Reportá solo fallos probables con impacto real en producción (omití riesgos menores o especulativos en utilidades locales); si no hay ninguno, respondé únicamente: \Sin hallazgos de seguridad o robustez.``
 - No reescribas el código. No propongas refactors. No opines sobre nombres de variables ni sobre estilo ni detalles cosméticos.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { StatusFilterValue } from '../components/AppointmentFilters'
 import {
   createAppointment,
@@ -30,7 +30,7 @@ function isoToLocalYmd(isoDate: string): string {
   return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`
 }
 
-export function useAgenda() {
+export function useAgenda(shouldLoadAppointments: boolean) {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -45,7 +45,7 @@ export function useAgenda() {
     setSlotsRefreshKey((prev) => prev + 1)
   }
 
-  const loadAppointments = async () => {
+  const loadAppointments = useCallback(async () => {
     try {
       const data = await getAppointments()
       setAppointments(data)
@@ -53,16 +53,20 @@ export function useAgenda() {
     } catch (error: unknown) {
       setLoadError(getAppointmentErrorMessage(error))
     }
-  }
+  }, [])
 
   useEffect(() => {
-    void loadAppointments()
-  }, [])
+    if (shouldLoadAppointments) {
+      void loadAppointments()
+    }
+  }, [shouldLoadAppointments, loadAppointments])
 
   const handleCreateAppointment = async (data: CreateAppointmentPayload) => {
     setActionError(null)
     await createAppointment(data)
-    await loadAppointments()
+    if (shouldLoadAppointments) {
+      await loadAppointments()
+    }
     refreshSlots()
   }
 

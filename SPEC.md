@@ -61,18 +61,19 @@ Construir un gestor web simple de turnos médicos para un consultorio con **un �
   - `AppointmentForm` usa selector de fecha (`type="date"`, `min={hoy}`) + botones de **horarios libres** devueltos por `GET /api/schedule/slots`.
   - Panel editable `ScheduleSettings` para activar/desactivar días y modificar franjas horarias consumiendo `GET`/`PUT /api/schedule`.
 
-## Incremento 6 — Búsqueda y Filtros (Implementado)
+## Incremento 6 — Búsqueda, Filtros y Separación de Vistas (Implementado)
 
 - Búsqueda por nombre de paciente en el cliente (insensible a mayúsculas y tildes).
 - Filtros combinables por estado (`Todos`, `Pendiente`, `Confirmado`, `Cancelado`) y por fecha local (`YYYY-MM-DD`), con contador de resultados y botón **Limpiar filtros**.
 - Estado vacío diferenciado cuando no hay turnos registrados vs. cuando los filtros no arrojan coincidencias.
+- **Separación de vistas en el cliente (modo demostración sin login ni React Router):** selector de pestañas en `AgendaPage` entre **`Reservar (Paciente)`** (solo formulario de reserva con fecha y horarios libres, sin consultar ni mostrar la agenda de otros pacientes) y **`Panel Consultorio`** (configuración de agenda + layout en dos columnas con alta/edición manual y listado filtrado de turnos). La autenticación real para proteger el panel continúa fuera de alcance (v2).
 
 ---
 
 ## Fuera de Alcance (Versiones Futuras / v2)
 
 - Multi-médico (más de un profesional).
-- Autenticación, cuentas de usuario o roles (panel separado para pacientes).
+- Autenticación, cuentas de usuario y control real de roles/permisos (protección real del panel del consultorio con login).
 - Librerías de rutas (React Router).
 - Notificaciones o recordatorios automáticos (WhatsApp, SMS, email).
 - Reglas avanzadas de agenda: configuración de feriados, vacaciones, ausencias, teleconsulta, lista de espera o límite de cancelación por X horas.
@@ -99,7 +100,11 @@ Repositorio único con cliente React y servidor Express en TypeScript.
 - `prisma/schema.prisma`, `prisma/migrations/` y `prisma/seed.ts`: esquema, migraciones y seed de SQLite con Prisma.
 - `config/prisma.ts`: instancia compartida de `PrismaClient`.
 - `routes/index.ts`, `routes/appointments.ts` y `routes/schedule.ts`: enrutado bajo `/api/appointments` y `/api/schedule`.
-- `middleware/errorHandler.ts`: manejo centralizado de errores HTTP (`400`/`404`/`409`/`500` y JSON malformado) siempre en formato JSON.
+- `middleware/logger.ts`: log simple de requests HTTP (`método`, `ruta`, `status`, `ms`).
+- `middleware/validateSchema.ts`: middlewares reutilizables (`validateBody`, `validateQuery`, `validateParams`) con Zod.
+- `middleware/notFound.ts`: respuesta `404` JSON para rutas inexistentes.
+- `middleware/errorHandler.ts`: manejo centralizado de errores HTTP (Zod con `details`, códigos Prisma `P2025`/`P2002`/`P2034`, dominio `400`/`404`/`409`, JSON malformado y `500`) siempre en formato JSON.
+- `validators/appointments.schema.ts` y `validators/schedule.schema.ts`: schemas Zod para validar payloads, params y query strings en las rutas.
 - `controllers/appointments.ts` y `controllers/schedule.ts`: adaptadores HTTP hacia los servicios.
 - `services/appointments.ts` y `services/schedule.ts`: reglas de negocio (validaciones, agenda semanal, slots disponibles y anti-sobreturno de 30 min).
 - `models/appointments.ts` y `models/schedule.ts`: repositorios Prisma + SQLite (y fábricas en memoria para tests).
@@ -114,6 +119,6 @@ Repositorio único con cliente React y servidor Express en TypeScript.
 2. **Persistencia con Prisma ORM + SQLite (`prisma@^6`, `@prisma/client@^6`).** El servidor y su BD SQLite son la única autoridad de los turnos (no persistir agenda en `localStorage`). La capa `models/` aísla el acceso a datos para facilitar el salto futuro a PostgreSQL/Supabase.
 3. **Duración Fija de Turno (30 min) para Anti-Sobreturno.** Se impide solapamiento entre turnos activos dentro de una ventana de 30 minutos (`HTTP 409`), ignorando turnos cancelados.
 4. **CommonJS en el Servidor / ESM en Cliente.**
-5. **Dependencias Mínimas.** `fetch` nativo en cliente; `express`, `cors`, `prisma@^6` y `@prisma/client@^6` en servidor.
+5. **Dependencias Mínimas.** `fetch` nativo en cliente; `express`, `cors`, `zod`, `prisma@^6` y `@prisma/client@^6` en servidor.
 6. **CORS.** Permitido para `http://localhost:5173`.
 7. **Prefijo API.** `/api/appointments` en `http://localhost:4000`.

@@ -1,15 +1,85 @@
-main {
-  max-width: 40rem;
-  margin: 4rem auto;
-  padding: 0 1.5rem;
-  font-family: system-ui, sans-serif;
+.agenda-shell {
+  max-width: 44rem;
+  margin: 2rem auto;
+  padding: 0 1.25rem;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #111827;
 }
 
-h1 {
+.agenda-shell--wide {
+  max-width: 68rem;
+}
+
+.agenda-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.agenda-header h1 {
+  margin: 0;
   font-size: 1.5rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
-p {
-  color: #444;
+.agenda-subtitle {
+  margin: 0.35rem 0 0;
+  color: #4b5563;
+  font-size: 0.95rem;
+}
+
+.agenda-tabs {
+  display: inline-flex;
+  gap: 0.4rem;
+  background-color: #f3f4f6;
+  padding: 0.25rem;
+  border-radius: 8px;
+}
+
+.agenda-tab {
+  border: none;
+  background: transparent;
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+}
+
+.agenda-tab--active {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.agenda-patient-layout {
+  max-width: 38rem;
+  margin: 0 auto;
+}
+
+.agenda-clinic-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.agenda-clinic-column {
+  min-width: 0;
+}
+
+.agenda-section-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+@media (min-width: 860px) {
+  .agenda-clinic-grid {
+    grid-template-columns: minmax(320px, 24rem) minmax(0, 1fr);
+  }
 }
